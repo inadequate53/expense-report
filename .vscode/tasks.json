@@ -1,0 +1,116 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "detail": "Собрать решение .NET",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/ExpenseReport.slnx",
+        "-property:GenerateFullPaths=true",
+        "-consoleLoggerParameters:NoSummary"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build: web",
+      "detail": "Собрать интерфейс в src/ExpenseReport.Api/wwwroot",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}/src/web" },
+      "group": "build",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "web: dev",
+      "detail": "Интерфейс с горячей перезагрузкой на http://127.0.0.1:5173",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}/src/web" },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": {
+          "regexp": "^(.+?)\\((\\d+),(\\d+)\\):\\s+(error|warning)\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        },
+        "background": {
+          "activeBegins": true,
+          "beginsPattern": "VITE",
+          "endsPattern": "ready in"
+        }
+      }
+    },
+    {
+      "label": "web: stop",
+      "detail": "Остановить dev-сервер интерфейса",
+      "type": "shell",
+      "command": "echo ${input:terminateWebDev}",
+      "problemMatcher": [],
+      "presentation": { "reveal": "never", "close": true }
+    },
+    {
+      "label": "dev: prepare",
+      "detail": "Собрать .NET и запустить dev-сервер интерфейса",
+      "dependsOn": ["build", "web: dev"],
+      "problemMatcher": []
+    },
+    {
+      "label": "run",
+      "detail": "Запустить приложение без отладчика, как scripts/dev.ps1",
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/dev.ps1"],
+      "problemMatcher": []
+    },
+    {
+      "label": "setup",
+      "detail": "Первая настройка: окружение DocEngine, сборка .NET и интерфейса",
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/setup.ps1"],
+      "problemMatcher": []
+    },
+    {
+      "label": "demo",
+      "detail": "Создать демо-набор синтетических чеков в samples/ — попробовать приложение без своих данных",
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/demo.ps1"],
+      "problemMatcher": []
+    },
+    {
+      "label": "test",
+      "detail": "Все проверки: тесты .NET и Python, линтеры, типы TypeScript",
+      "type": "process",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/scripts/test.ps1"],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "test: .NET",
+      "detail": "Только тесты .NET",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "${workspaceFolder}/ExpenseReport.slnx"],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "terminateWebDev",
+      "type": "command",
+      "command": "workbench.action.tasks.terminate",
+      "args": "web: dev"
+    }
+  ]
+}

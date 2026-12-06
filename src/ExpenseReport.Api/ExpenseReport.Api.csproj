@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>ExpenseReport.Api</RootNamespace>
+    <WebUiDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../web/'))</WebUiDir>
+    <DocEngineDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../docengine/'))</DocEngineDir>
+    <DocEnginePython Condition="Exists('$(DocEngineDir).venv/Scripts/python.exe')">$(DocEngineDir).venv/Scripts/python.exe</DocEnginePython>
+    <DocEnginePython Condition="'$(DocEnginePython)' == '' And Exists('$(DocEngineDir).venv/bin/python')">$(DocEngineDir).venv/bin/python</DocEnginePython>
+    <DocEngineStamp>$(DocEngineDir).venv/.installed-pyproject</DocEngineStamp>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ExpenseReport.Infrastructure\ExpenseReport.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!--
+    Интерфейс собирается вместе с API, когда его исходники новее собранного wwwroot:
+    после обновления кода достаточно нажать F5 или выполнить dotnet run.
+    Сборка пропускается, если зависимости интерфейса ещё не установлены (scripts\setup.ps1 или npm ci)
+    или задано свойство -p:SkipWebBuild=true.
+  -->
+  <ItemGroup>
+    <WebUiSource Include="$(WebUiDir)src/**/*;$(WebUiDir)public/**/*;$(WebUiDir)index.html;$(WebUiDir)package.json;$(WebUiDir)vite.config.ts;$(WebUiDir)tsconfig*.json" />
+  </ItemGroup>
+
+  <Target Name="BuildWebUi"
+          BeforeTargets="BeforeBuild"
+          Inputs="@(WebUiSource)"
+          Outputs="$(MSBuildProjectDirectory)/wwwroot/index.html"
+          Condition="'$(SkipWebBuild)' != 'true' And Exists('$(WebUiDir)node_modules')">
+    <Message Importance="high" Text="Сборка интерфейса: src/web → wwwroot" />
+    <Exec Command="npm run build" WorkingDirectory="$(WebUiDir)" />
+  </Target>
+
+  <!--
+    Зависимости DocEngine доустанавливаются при сборке, если docengine/pyproject.toml новее, чем отметка
+    об установке в .venv: после обновления проекта не нужно помнить про scripts\setup.ps1.
+    Пропускается, если окружения ещё нет (сначала scripts\setup.ps1) или задано -p:SkipDocEngineUpdate=true.
+  -->
+  <Target Name="UpdateDocEngine"
+          BeforeTargets="BeforeBuild"
+          Inputs="$(DocEngineDir)pyproject.toml"
+          Outputs="$(DocEngineStamp)"
+          Condition="'$(SkipDocEngineUpdate)' != 'true' And '$(DocEnginePython)' != ''">
+    <Message Importance="high" Text="Установка зависимостей DocEngine (docengine/pyproject.toml изменился): первый раз 1–3 минуты, нужен интернет" />
+    <Exec Command="&quot;$(DocEnginePython)&quot; -m pip install -e &quot;.[dev]&quot; --quiet --disable-pip-version-check"
+          WorkingDirectory="$(DocEngineDir)" />
+    <!-- Модели OCR (около 30 МБ) скачиваются один раз; без интернета распознавание фото заработает позже. -->
+    <Exec Command="&quot;$(DocEnginePython)&quot; -m docengine.extract.ocr --warmup"
+          WorkingDirectory="$(DocEngineDir)"
+          ContinueOnError="WarnAndContinue" />
+    <Touch Files="$(DocEngineStamp)" AlwaysCreate="true" />
+  </Target>
+
+</Project>

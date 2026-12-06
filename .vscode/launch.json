@@ -1,0 +1,78 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Приложение",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/ExpenseReport.Api/bin/Debug/net10.0/ExpenseReport.Api.dll",
+      "cwd": "${workspaceFolder}/src/ExpenseReport.Api",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development" },
+      "console": "internalConsole",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "Now listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s"
+      }
+    },
+    {
+      "name": "Приложение + горячая перезагрузка интерфейса",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "dev: prepare",
+      "postDebugTask": "web: stop",
+      "program": "${workspaceFolder}/src/ExpenseReport.Api/bin/Debug/net10.0/ExpenseReport.Api.dll",
+      "cwd": "${workspaceFolder}/src/ExpenseReport.Api",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development" },
+      "console": "internalConsole",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "Now listening on:\\s+https?://([^:/\\s]+)",
+        "uriFormat": "http://%s:5173"
+      }
+    },
+    {
+      "name": "API (DocEngine запущен отдельно)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/ExpenseReport.Api/bin/Debug/net10.0/ExpenseReport.Api.dll",
+      "cwd": "${workspaceFolder}/src/ExpenseReport.Api",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DocEngine__Mode": "External",
+        "DocEngine__Url": "http://127.0.0.1:5081/",
+        "DocEngine__Token": "local-debug-token"
+      },
+      "console": "internalConsole",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "Now listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s"
+      }
+    },
+    {
+      "name": "DocEngine (Python)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "docengine",
+      "args": ["--host", "127.0.0.1", "--port", "5081"],
+      "cwd": "${workspaceFolder}/docengine",
+      "python": "${workspaceFolder}/docengine/.venv/Scripts/python.exe",
+      "env": {
+        "DOCENGINE_TOKEN": "local-debug-token",
+        "PYTHONIOENCODING": "utf-8"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Отладка C# + Python",
+      "configurations": ["DocEngine (Python)", "API (DocEngine запущен отдельно)"],
+      "stopAll": true
+    }
+  ]
+}

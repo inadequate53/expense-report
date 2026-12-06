@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-and-test:
+    name: Сборка и тесты (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+
+      - name: .NET — сборка
+        run: dotnet build ExpenseReport.slnx -c Release
+
+      - name: .NET — тесты
+        run: dotnet test ExpenseReport.slnx -c Release --no-build
+
+      - name: DocEngine — зависимости
+        working-directory: docengine
+        run: python -m pip install -e ".[dev]"
+
+      - name: DocEngine — линтер
+        working-directory: docengine
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+
+      - name: DocEngine — модели OCR
+        working-directory: docengine
+        run: python -m docengine.extract.ocr --warmup
+
+      - name: DocEngine — тесты
+        working-directory: docengine
+        run: python -m pytest -q
+
+      - name: Интерфейс — зависимости
+        working-directory: src/web
+        run: npm ci
+
+      - name: Интерфейс — линтер и сборка
+        working-directory: src/web
+        run: |
+          npm run lint
+          npm run build

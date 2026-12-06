@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docengine"
+version = "0.3.1"
+description = "Локальный сервис обработки документов для системы учёта расходов"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    # Распознавание (этап 2): PDF, QR, OCR, HEIC.
+    "pymupdf>=1.25",
+    "zxing-cpp>=2.3",
+    "pillow>=11",
+    "pillow-heif>=0.20",
+    "numpy>=2.0",
+    "opencv-python-headless>=4.10",
+    "rapidocr>=3.4",
+    "onnxruntime>=1.20",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "httpx>=0.27",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+include = ["docengine*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+# Тексты сообщений на русском: кириллица — не опечатка.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S603"]
+# Генератор тестовых данных: обычный random нужен ради воспроизводимости по seed.
+"docengine/synth/**" = ["S311"]
